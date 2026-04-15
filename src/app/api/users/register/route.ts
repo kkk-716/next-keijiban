@@ -1,62 +1,61 @@
 import { NextRequest, NextResponse } from "next/server"
-import { registerSchema } from "@/validations/user"
 import { prisma } from "@/lib/prisma"
-import bcryptjs from "bcryptjs"
+import bcrypt from "bcryptjs"
+import { registerSchema } from "@/lib/validations"
 import { ZodError } from "zod"
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
 
-    const validationResult = registerSchema.safeParse(body)
+    // ✅ Zodでバリデーション
+    const parsed = registerSchema.parse(body)
 
-    if (!validationResult.success) {
-      const { fieldErrors, formErrors } = validationResult.error.flatten()
+    const { name, email, password } = parsed
 
-      if (formErrors.length > 0) {
-        return NextResponse.json(
-          {
-            success: false,
-            errors: { ...fieldErrors, confirmPassword: formErrors },
-          },
-          { status: 400 }
-        )
-      }
-
-      return NextResponse.json(
-        { success: false, errors: fieldErrors },
-        { status: 400 }
-      )
-    }
-
+    // 既存ユーザー確認
     const existingUser = await prisma.user.findUnique({
-      where: { email: body.email },
+      where: { email }
     })
 
     if (existingUser) {
       return NextResponse.json(
-        {
-          success: false,
-          errors: { email: ["このメールアドレスはすでに登録されています。"] },
-        },
+        { errors: { email: ["このメールは既に使用されています"] } },
         { status: 400 }
       )
     }
 
-    const hashedPassword = await bcryptjs.hash(body.password, 12)
+    // パスワードハッシュ
+    const hashedPassword = await bcrypt.hash(password, 10)
 
-    await prisma.user.create({
+    // ユーザー作成
+    const user = await prisma.user.create({
       data: {
-        name: body.name,
-        email: body.email,
+        name,
+        email,
         password: hashedPassword,
       },
     })
 
-    return NextResponse.json({ success: true })
+    return NextResponse.json({ user })
+
   } catch (error) {
+    // ✅ Zodエラー処理
+    if (error instanceof ZodError) {
+      const errors: Record<string, string[]> = {}
+      error.errors.forEach((err) => {
+        const field = err.path[0] as string
+        if (!errors[field]) errors[field] = []
+        errors[field].push(err.message)
+      })
+      
+      return NextResponse.json({ errors }, { status: 400 })
+    }
+
+    console.error(error)
+
     return NextResponse.json(
-      { success: false, errors: { general: ["登録に失敗しました"] } },
+      { error: "Internal Server Error" },
       { status: 500 }
     )
   }

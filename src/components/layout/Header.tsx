@@ -1,44 +1,93 @@
+"use client"
+
 import Link from "next/link"
-import { Button } from "@/components/ui/button" 
-import {
-  NavigationMenu,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-} from "@/components/ui/navigation-menu"
+import { signOut } from "next-auth/react"
 
+type Props = {
+  isLoggedIn: boolean
+}
 
-export default function PublicHeader() {
+export default function PublicHeader({ isLoggedIn }: Props) {
+  const styles: { [key: string]: React.CSSProperties } = {
+    header: {
+      borderBottom: "1px solid #ccc",
+      backgroundColor: "#e5e7eb",
+    },
+    container: {
+      maxWidth: "1024px",
+      margin: "0 auto",
+      padding: "12px 16px",
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    menu: {
+      display: "flex",
+      gap: "12px",
+      alignItems: "center",
+    },
+    button: {
+      padding: "6px 12px",
+      border: "1px solid #333",
+      borderRadius: "4px",
+      background: "white",
+      cursor: "pointer",
+    },
+  }
+
   return (
-    <div>
-      <header className="norder-b bg-blue-200">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-            <NavigationMenu>
-                <NavigationMenuList>
-                    <NavigationMenuItem>
-                        <Link href="/" legacyBehavior passHref>
-                            <NavigationMenuLink className="font-bold text-xl">
-                                掲示板
-                            </NavigationMenuLink>
-                        </Link>
-                    </NavigationMenuItem>
-                </NavigationMenuList>
-            </NavigationMenu>
-            <div className="flex item-center gap-4">
-                <Button variant="outline" asChild>
-                    <Link href="/login">
-                    ログイン
-                    </Link>
-                </Button>
-                <Button asChild>
-                    <Link href="register">
-                    登録
-                    </Link>
-                </Button>
-            </div>
+    <header style={styles.header}>
+      <div style={styles.container}>
+        
+        {/* 左：タイトル */}
+        <Link 
+        href="/" 
+        className="text-xl fond-bold text-gray-700 hover:text-black transition"
+        >
+          掲示板システム
+        </Link>
 
+        {/* 右：メニュー */}
+        <div style={styles.menu}>
+          {isLoggedIn ? (
+            <>
+              <Link 
+              href="/dashboard" 
+              className="px-2 py-1 rounded hover:bg-gray-400 transition"
+              >
+                ダッシュボード
+              </Link>
+              <Link 
+              href="/dashboard/profile" 
+              className="px-2 py-1 rounded hover:bg-gray-400 transition"
+              >
+                プロフィール
+              </Link>
+              <button 
+              onClick={() => signOut({callbackUrl: "/"})} 
+              className="px-4 py-1 rounded bg-red-600 text-white hover:bg-red-700 transition"
+              >
+                ログアウト
+              </button>
+            </>
+          ) : (
+            <>
+              <Link 
+              href="/login"
+              className="px-4 py-1 rounded bg-white text-black hover:bg-gray-100 transition"
+              >
+                ログイン
+              </Link>
+              <Link 
+                href="/register"
+                className="px-4 py-1 rounded bg-black text-white hover:bg-gray-800 transition"
+              >
+                登録
+              </Link>
+            </>
+          )}
         </div>
-      </header>
-    </div>
+      </div>
+    </header>
   )
 }

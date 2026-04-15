@@ -1,25 +1,43 @@
-// components/posts/PostList.tsx
-import { Post, User } from "@prisma/client"
+import { Post } from "@prisma/client"
 import { PostCard } from "./PostCard"
+import { Pagination } from "../ui/pagination"
 
 interface PostWithAuthor extends Post {
-  author: User
+  author: {
+    id: string
+    name: string
+  }
+  responses: {
+    id: string
+    content: string
+    createdAt: Date
+    author: {
+      id: string
+      name: string
+    }
+  }[]
   _count: {
     responses: number
   }
 }
+
 
 interface PostListProps {
   posts: PostWithAuthor[]
   currentPage: number
   totalPages: number
   currentUserId?: string
+  isLink?: boolean
+  isLoggedIn?: boolean
 }
 
 export function PostList({
   posts,
   currentPage,
   totalPages,
+  currentUserId,
+  isLink,
+  isLoggedIn
 }: PostListProps) {
   return (
     <div className="space-y-4">
@@ -27,8 +45,15 @@ export function PostList({
         <PostCard
           key={post.id}
           post={post}
+          currentUserId={currentUserId}
+          isLink={isLink}
+          isLoggedIn={isLoggedIn}
         />
       ))}
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+      />
     </div>
   )
 }
